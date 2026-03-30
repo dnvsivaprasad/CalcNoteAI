@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,8 +50,8 @@ fun HomeScreen(viewModel: AiViewModel) {
     val coroutineScope = rememberCoroutineScope()
 
     // Auto-scroll to bottom when new messages arrive
-    LaunchedEffect(userMessage, result, isLoading) {
-        if (userMessage.isNotEmpty() || result.isNotEmpty()) {
+    LaunchedEffect(userMessage, result.explanation, isLoading) {
+        if (userMessage.isNotEmpty() || result.explanation.isNotEmpty()) {
             coroutineScope.launch {
                 listState.animateScrollToItem(Int.MAX_VALUE)
             }
@@ -69,7 +70,7 @@ fun HomeScreen(viewModel: AiViewModel) {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            if (userMessage.isEmpty() && result.isEmpty() && !isLoading) {
+            if (userMessage.isEmpty() && result.explanation.isEmpty() && !isLoading) {
                 // Empty state
                 Column(
                     modifier = Modifier
@@ -107,12 +108,9 @@ fun HomeScreen(viewModel: AiViewModel) {
                     }
 
                     // AI response
-                    if (result.isNotEmpty()) {
+                    if (result.explanation.isNotEmpty()) {
                         item {
-                            ChatBubble(
-                                text = result,
-                                isUserMessage = false
-                            )
+                            CalculationBubble(result)
                         }
                     }
 
@@ -252,6 +250,141 @@ fun ChatBubble(text: String, isUserMessage: Boolean) {
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp
             )
+        }
+    }
+}
+
+@Composable
+fun CalculationBubble(calculationResponse: org.calcnoteai.project.CalculationResponse) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            shape = RoundedCornerShape(
+                topStart = 12.dp,
+                topEnd = 12.dp,
+                bottomStart = 0.dp,
+                bottomEnd = 12.dp
+            ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                // Formula
+                if (calculationResponse.formula.isNotEmpty()) {
+                    Text(
+                        "Formula:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        calculationResponse.formula,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.padding(vertical = 8.dp))
+                }
+
+                // Variables
+                if (calculationResponse.variables.isNotEmpty()) {
+                    Text(
+                        "Variables:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        calculationResponse.variables.forEach { variable ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    variable.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    "${variable.value} ${variable.unit}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.padding(vertical = 8.dp))
+                }
+
+                // Results
+                if (calculationResponse.results.isNotEmpty()) {
+                    Text(
+                        "Results:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        calculationResponse.results.forEach { result ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    result.label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    "${result.value} ${result.unit}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    if (calculationResponse.explanation.isNotEmpty()) {
+                        Spacer(modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                }
+
+                // Explanation
+                if (calculationResponse.explanation.isNotEmpty()) {
+                    Text(
+                        "Explanation:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    var displayedText by remember(calculationResponse.explanation) { mutableStateOf("") }
+
+                    LaunchedEffect(calculationResponse.explanation) {
+                        displayedText = ""
+                        for (char in calculationResponse.explanation) {
+                            displayedText += char
+                            delay(5)
+                        }
+                    }
+
+                    Text(
+                        displayedText,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
     }
 }
